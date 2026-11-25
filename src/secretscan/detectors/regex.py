@@ -76,13 +76,15 @@ PRIVATE_KEY = RegexRule(
     ),
 )
 
-# El secreto es solo la contraseña (grupo 1) de la URL.
+# El secreto es solo la contraseña (grupo 1) de la URL. Se ignoran las
+# contraseñas que empiezan con $, {, < o %: son placeholders como
+# ${DB_PASSWORD}, {password}, <password> o %s, no contraseñas reales.
 DATABASE_URL = RegexRule(
     rule_id="database-url",
     severity=Severity.MEDIUM,
     pattern=(
         r"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|rediss?"
-        r"|amqps?)://[^\s:/@\"']+:([^\s@\"']+)@"
+        r"|amqps?)://[^\s:/@\"']+:([^\s@\"'${<%][^\s@\"']*)@"
     ),
     secret_group=1,
 )
