@@ -172,3 +172,45 @@ def test_no_secret_appears_in_any_finding() -> None:
     dumped = "".join(f.model_dump_json() + repr(f) for f in findings)
     for secret in secrets:
         assert secret not in dumped
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "postgresql://admin:${DB_PASSWORD}@db.example.com/app",
+        "postgresql://admin:$DB_PASSWORD@db.example.com/app",
+        'url = f"postgresql://admin:{DB_PASSWORD}@db.example.com/app"',
+        "mysql://admin:{{ password }}@db.example.com/app",
+        "postgresql://admin:<password>@db.example.com/app",
+        "postgresql://admin:%s@db.example.com/app",
+        "postgresql://admin:%(password)s@db.example.com/app",
+    ],
+    ids=[
+        "shell-braces",
+        "shell-variable",
+        "python-fstring",
+        "jinja-template",
+        "angle-brackets",
+        "printf-placeholder",
+        "python-format",
+    ],
+)
+def test_database_url_placeholders_are_not_detected(text: str) -> None:
+    assert RegexDetector().detect(text, FILE_PATH) == []
+
+
+@pytest.mark.parametrize(
+    "password",
+    [DB_PASSWORD, "p{ss}word123", "pa$$word99", "pass<1>word", "pa%ss1234"],
+    ids=["plain", "brace-inside", "dollar-inside", "angle-inside", "percent"],
+)
+def test_database_url_with_special_characters_inside_is_detected(
+    password: str,
+) -> None:
+    text = f"postgresql://admin:{password}@db.example.com/app"
+
+    findings = RegexDetector().detect(text, FILE_PATH)
+
+    assert [f.rule_id for f in findings] == ["database-url"]
+    assert findings[0].severity == Severity.MEDIUM
+    assert password not in findings[0].model_dump_json()
