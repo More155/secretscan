@@ -8,10 +8,10 @@ version = "0.1.0"
 description = "Detect exposed credentials in files and Git history."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = [
-    "pydantic>=2",
-    "GitPython>=3.1"
-]
+dependencies = ["pydantic>=2", "GitPython>=3.1", "typer>=0.29"]
+
+[project.scripts]
+secretscan = "secretscan.cli:app"
 
 [project.optional-dependencies]
 dev = [
