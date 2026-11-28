@@ -224,3 +224,25 @@ def test_it_can_be_run_as_a_module(tmp_path: Path) -> None:
 
     assert result.returncode == 1
     assert "github-token" in result.stdout
+
+
+def test_serve_starts_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    import uvicorn
+
+    calls: list[tuple[str, dict]] = []
+    monkeypatch.setattr(
+        uvicorn, "run", lambda target, **kwargs: calls.append((target, kwargs))
+    )
+
+    result = runner.invoke(app, ["serve", "--port", "9000"])
+
+    assert result.exit_code == 0
+    assert calls == [
+        ("secretscan.api:app", {"host": "127.0.0.1", "port": 9000})
+    ]
+
+
+def test_serve_rejects_an_invalid_port() -> None:
+    result = runner.invoke(app, ["serve", "--port", "70000"])
+
+    assert result.exit_code == 2
