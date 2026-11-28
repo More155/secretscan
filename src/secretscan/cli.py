@@ -123,3 +123,20 @@ def scan(
         use_color = should_use_color(color)
         typer.echo(to_text(findings, color=use_color), color=use_color)
     raise typer.Exit(EXIT_FINDINGS if findings else EXIT_OK)
+
+
+@app.command()
+def serve(
+    host: Annotated[
+        str,
+        typer.Option(help="Dirección en la que escucha el servidor."),
+    ] = "127.0.0.1",
+    port: Annotated[
+        int,
+        typer.Option(min=1, max=65535, help="Puerto del servidor."),
+    ] = 8000,
+) -> None:
+    """Inicia la API HTTP (documentación interactiva en /docs)."""
+    import uvicorn
+
+    uvicorn.run("secretscan.api:app", host=host, port=port)
